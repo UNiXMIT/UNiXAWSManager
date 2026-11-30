@@ -11,6 +11,7 @@ export default function HelpTab() {
       <section className="brutal-panel space-y-3">
         <h3 className="text-base font-bold text-white uppercase tracking-tight">Create an AWS Access Key</h3>
         <ol className="list-decimal list-inside space-y-2 text-sm text-zinc-300 leading-relaxed">
+          <li>Login to the AWS Portal using your credentials.</li>
           <li>
             Open the{' '}
             <a

@@ -106,6 +106,5 @@ export const api = {
     request('POST', '/s3/presign', { bucket, key, region, expiresIn }),
 
   // Utils
-  getMyIp: () => request('GET', '/myip'),
   getConfig: () => request('GET', '/config'),
 };

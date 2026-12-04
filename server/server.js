@@ -38,16 +38,6 @@ app.use('/api/security-groups', securityGroupsRouter);
 app.use('/api/semaphore', semaphoreRouter);
 app.use('/api/s3', s3Router);
 
-app.get('/api/myip', async (_req, res) => {
-  try {
-    const response = await fetch('https://checkip.amazonaws.com/');
-    const ip = (await response.text()).trim();
-    res.json({ ip });
-  } catch (err) {
-    res.status(500).json({ error: err.message });
-  }
-});
-
 // Fallback: serve index.html for client-side routes
 if (existsSync(staticPath)) {
   app.get('*', (_req, res) => res.sendFile(join(staticPath, 'index.html')));

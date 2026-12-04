@@ -11,6 +11,7 @@ export default function SecurityGroupPanel({ instance, region, notify, selectedS
   const [addIp, setAddIp] = useState('');
   const [addDesc, setAddDesc] = useState('');
   const [addingIp, setAddingIp] = useState(false);
+  const [ipInfo, setIpInfo] = useState(null);
 
   // Attach SG form
   const [showAttach, setShowAttach] = useState(false);
@@ -44,11 +45,24 @@ export default function SecurityGroupPanel({ instance, region, notify, selectedS
   };
 
   const handleUseMyIp = async () => {
+    let ip;
+    setIpInfo(null);
     try {
-      const { ip } = await api.getMyIp();
+      // Looked up from the browser so we get the client's public IP, not the server's.
+      const res = await fetch('https://checkip.amazonaws.com/', { cache: 'no-store' });
+      if (!res.ok) throw new Error();
+      ip = (await res.text()).trim();
       setAddIp(ip);
     } catch {
       notify('Could not fetch your public IP', 'error');
+      return;
+    }
+    try {
+      const res = await fetch(`https://ipinfo.io/${encodeURIComponent(ip)}/json`);
+      if (!res.ok) throw new Error();
+      setIpInfo(await res.json());
+    } catch {
+      setIpInfo({ ip, error: true });
     }
   };
 
@@ -60,6 +74,7 @@ export default function SecurityGroupPanel({ instance, region, notify, selectedS
       notify(`Added ${addIp} to ${selectedSgId}`);
       setAddIp('');
       setAddDesc('');
+      setIpInfo(null);
       loadSgDetails();
     } catch (err) {
       notify(err.message, 'error');
@@ -222,6 +237,28 @@ export default function SecurityGroupPanel({ instance, region, notify, selectedS
                 {addingIp ? '…' : 'Add IP'}
               </button>
             </div>
+            {ipInfo && ipInfo.ip === addIp && (
+              <div className="mt-2 text-xs text-zinc-400 space-y-0.5">
+                {ipInfo.error ? (
+                  <p>Could not look up location details for {ipInfo.ip}.</p>
+                ) : (
+                  <>
+                    <p>
+                      <span className="text-zinc-500">Location:</span>{' '}
+                      {[ipInfo.city, ipInfo.region, ipInfo.country].filter(Boolean).join(', ') || 'Unknown'}
+                    </p>
+                    <p>
+                      <span className="text-zinc-500">Network:</span> {ipInfo.org || 'Unknown'}
+                      {ipInfo.hostname && <span className="font-mono text-zinc-500"> ({ipInfo.hostname})</span>}
+                    </p>
+                  </>
+                )}
+                <p className="text-zinc-500">
+                  This is the IP your browser uses. If it doesn't look right, run{' '}
+                  <code className="font-mono text-zinc-300">ssh ipv4.sshmyip.com</code> and enter that IP instead.
+                </p>
+              </div>
+            )}
           </div>
         </div>
       )}
